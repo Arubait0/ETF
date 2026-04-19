@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#08101b" />
+  <title>Monitor ETF · VWCE & PPFB</title>
+  <style>
+    :root {
+      --bg: #05080d;
+      --panel: #0d1420;
+      --panel-2: #0f1827;
+      --line: rgba(150,180,220,.16);
+      --text: #e7f0ff;
+      --muted: #91a3bf;
+      --cyan: #67e8f9;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --red: #fb7185;
+      --radius: 18px;
+      --shadow: 0 0 0 1px rgba(103,232,249,.06), 0 20px 44px rgba(0,0,0,.38);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(103,232,249,.08), transparent 26%),
+        radial-gradient(circle at top right, rgba(74,222,128,.06), transparent 20%),
+        linear-gradient(180deg, #05080d 0%, #09111c 100%);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(255,255,255,.018), rgba(255,255,255,0) 2px);
+      background-size: 100% 4px;
+      opacity: .06;
+    }
+    .wrap { max-width: 1500px; margin: 0 auto; padding: 16px; }
+    .hero, .card {
+      background: linear-gradient(180deg, rgba(15,24,39,.94), rgba(9,15,25,.94));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .hero {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.25fr .75fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    h1,h2,h3 { margin: 0; }
+    h1 { font-size: 30px; letter-spacing: .02em; }
+    .subtitle, .small { color: var(--muted); line-height: 1.55; }
+    .sticky {
+      position: sticky; top: 8px; z-index: 10;
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .toolbar, .hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hero-stats { align-content: flex-start; }
+    .stat, .mini-card {
+      min-width: 150px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,.02);
+    }
+    .stat .k, .level .k, .label {
+      color: #9ac8d9;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      font-size: 12px;
+    }
+    .stat .v { font-size: 18px; font-weight: 800; margin-top: 6px; }
+    button, input, select, .pill {
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #121c2d;
+      color: var(--text);
+      padding: 11px 13px;
+      font-size: 14px;
+      text-decoration: none;
+    }
+    button { cursor: pointer; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; }
+    .section { margin-bottom: 16px; }
+    .card { padding: 16px; }
+    .asset-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px;
+    }
+    .asset-sub { margin-top: 6px; color: var(--muted); }
+    .grid2 { display: grid; grid-template-columns: 1.08fr .92fr; gap: 16px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .widget {
+      width: 100%; min-height: 250px; overflow: hidden;
+      border-radius: 16px; border: 1px solid rgba(255,255,255,.05); background: #0a1018;
+    }
+    .widget.tall { min-height: 560px; }
+    .sep { height: 1px; background: var(--line); margin: 16px 0; }
+    .calc-grid { display: grid; gap: 10px; margin-top: 12px; }
+    .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .level {
+      background: rgba(255,255,255,.02);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .level .v { font-size: 24px; font-weight: 800; margin-top: 6px; }
+    .warn { color: var(--amber); }
+    .danger { color: var(--red); }
+    .ok { color: var(--green); }
+    .code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      border: 1px solid var(--line);
+      background: rgba(103,232,249,.06);
+      padding: 10px 12px;
+      border-radius: 12px;
+      color: #cbf9ff;
+      margin-top: 10px;
+    }
+    .footer { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 14px; }
+    a { color: var(--cyan); }
+    @media (max-width: 1180px) {
+      .hero, .grid2, .grid3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .wrap { padding: 12px; }
+      .sticky { position: static; }
+      h1 { font-size: 24px; }
+      .levels { grid-template-columns: 1fr; }
+      .asset-head { flex-direction: column; }
+      .hero-stats { display: grid; grid-template-columns: 1fr 1fr; }
+      .stat { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="sticky">
+      <a class="pill" href="#vwce">VWCE</a>
+      <a class="pill" href="#ppfb">PPFB</a>
+      <button id="refreshBtn" type="button">Actualizar ahora</button>
+      <button id="autoBtn" type="button">Auto: OFF</button>
+      <span class="pill" id="statusPill">Estado: cargando…</span>
+      <span class="pill" id="stampPill">Última carga: —</span>
+    </div>
+
+    <section class="hero section">
+      <div>
+        <h1>MONITOR ETF · VWCE / PPFB</h1>
+        <div class="subtitle">
+          Panel para web pública con refresco anticaché, pensado para abrirse desde Safari y guardarse en la pantalla de inicio del iPhone. Muestra precio, máximo y mínimo, apertura y cierre, tendencia, resumen técnico, RSI, pivots para soportes y resistencias, y niveles de alerta al -3%, -6% y -10%.
+        </div>
+        <div class="toolbar" style="margin-top:14px;">
+          <a class="pill" target="_blank" rel="noopener" href="https://live.deutsche-boerse.com/en/etf/vanguard-ftse-all-world-ucits-etf-usd-accumulating?currency=EUR">VWCE · Deutsche Börse</a>
+          <a class="pill" target="_blank" rel="noopener" href="https://live.deutsche-boerse.com/en/etf/ishares-physical-gold-etc?currency=EUR">PPFB · Deutsche Börse</a>
+          <a class="pill" target="_blank" rel="noopener" href="https://www.tradingview.com/symbols/XETR-VWCE/">XETR:VWCE</a>
+          <a class="pill" target="_blank" rel="noopener" href="https://www.tradingview.com/symbols/XETR-PPFB/">XETR:PPFB</a>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><div class="k">Símbolo 1</div><div class="v">XETR:VWCE</div></div>
+        <div class="stat"><div class="k">Símbolo 2</div><div class="v">XETR:PPFB</div></div>
+        <div class="stat"><div class="k">Mercado</div><div class="v">Xetra</div></div>
+        <div class="stat"><div class="k">Modo</div><div class="v">GitHub Pages / web app</div></div>
+      </div>
+    </section>
+
+    <section class="card section">
+      <div class="label">Vista rápida</div>
+      <div class="widget" id="watchlist-widget"></div>
+      <div class="footer">Si no ves datos, abre la URL pública en Safari y no el archivo local. El botón de actualización fuerza una nueva URL con parámetro anticaché.</div>
+    </section>
+
+    <section class="card section" id="vwce">
+      <div class="asset-head">
+        <div>
+          <h2>VWCE · Vanguard FTSE All-World UCITS ETF (Acc)</h2>
+          <div class="asset-sub">ISIN IE00BK5BQT80 · ETF global de acumulación · Xetra</div>
+        </div>
+        <div class="toolbar">
+          <span class="pill">ETF</span>
+          <span class="pill">RSI + Pivots</span>
+          <span class="pill">Alertas -3 / -6 / -10</span>
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <div class="label">Precio / Apertura / Máximo / Mínimo / Cierre</div>
+          <div class="widget" id="vwce-market-data"></div>
+        </div>
+        <div>
+          <div class="label">Tendencia y resumen técnico</div>
+          <div class="widget" id="vwce-tech"></div>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="label">Gráfico operativo</div>
+      <div class="widget tall" id="vwce-chart"></div>
+      <div class="sep"></div>
+      <div class="grid3">
+        <div class="mini-card">
+          <h3>Alertas porcentuales</h3>
+          <div class="small">Introduce la apertura o el cierre previo. El dato se guarda solo en tu navegador.</div>
+          <div class="calc-grid">
+            <select id="vwce-mode"><option value="open">Usar apertura</option><option value="close">Usar cierre previo</option></select>
+            <input id="vwce-ref" type="number" step="0.0001" placeholder="Referencia" />
+            <button type="button" onclick="calcLevels('vwce')">Calcular</button>
+          </div>
+          <div class="levels">
+            <div class="level"><div class="k">-3%</div><div class="v warn" id="vwce-l3">—</div></div>
+            <div class="level"><div class="k">-6%</div><div class="v danger" id="vwce-l6">—</div></div>
+            <div class="level"><div class="k">-10%</div><div class="v danger" id="vwce-l10">—</div></div>
+          </div>
+        </div>
+        <div class="mini-card">
+          <h3>Fórmula</h3>
+          <div class="code">nivel = referencia × (1 − porcentaje)</div>
+          <div class="small">Ejemplo con 120,00: -3% = 116,40 · -6% = 112,80 · -10% = 108,00</div>
+        </div>
+        <div class="mini-card">
+          <h3>Qué vigilar</h3>
+          <div class="small">OHLC para el rango de sesión, RSI para exceso, pivots para soportes y resistencias, y resumen técnico para sesgo de corto plazo.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card section" id="ppfb">
+      <div class="asset-head">
+        <div>
+          <h2>PPFB · iShares Physical Gold ETC</h2>
+          <div class="asset-sub">ISIN IE00B4ND3602 · ETC de oro físico · Xetra</div>
+        </div>
+        <div class="toolbar">
+          <span class="pill">ETC</span>
+          <span class="pill">RSI + Pivots</span>
+          <span class="pill">Alertas -3 / -6 / -10</span>
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <div class="label">Precio / Apertura / Máximo / Mínimo / Cierre</div>
+          <div class="widget" id="ppfb-market-data"></div>
+        </div>
+        <div>
+          <div class="label">Tendencia y resumen técnico</div>
+          <div class="widget" id="ppfb-tech"></div>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="label">Gráfico operativo</div>
+      <div class="widget tall" id="ppfb-chart"></div>
+      <div class="sep"></div>
+      <div class="grid3">
+        <div class="mini-card">
+          <h3>Alertas porcentuales</h3>
+          <div class="small">Introduce la apertura o el cierre previo. El dato se guarda solo en tu navegador.</div>
+          <div class="calc-grid">
+            <select id="ppfb-mode"><option value="open">Usar apertura</option><option value="close">Usar cierre previo</option></select>
+            <input id="ppfb-ref" type="number" step="0.0001" placeholder="Referencia" />
+            <button type="button" onclick="calcLevels('ppfb')">Calcular</button>
+          </div>
+          <div class="levels">
+            <div class="level"><div class="k">-3%</div><div class="v warn" id="ppfb-l3">—</div></div>
+            <div class="level"><div class="k">-6%</div><div class="v danger" id="ppfb-l6">—</div></div>
+            <div class="level"><div class="k">-10%</div><div class="v danger" id="ppfb-l10">—</div></div>
+          </div>
+        </div>
+        <div class="mini-card">
+          <h3>Fórmula</h3>
+          <div class="code">nivel = referencia × (1 − porcentaje)</div>
+          <div class="small">Ejemplo con 80,00: -3% = 77,60 · -6% = 75,20 · -10% = 72,00</div>
+        </div>
+        <div class="mini-card">
+          <h3>Qué vigilar</h3>
+          <div class="small">OHLC del día, RSI para momentum, pivots para niveles clave, y tendencia resumida para la lectura rápida.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card section">
+      <h3>Cómo publicarlo en GitHub Pages</h3>
+      <div class="small">1) Crea un repositorio. 2) Sube este archivo como <strong>index.html</strong>. 3) Activa Pages desde la rama principal y la carpeta raíz. 4) Abre la URL pública en Safari y añade la web a la pantalla de inicio.</div>
+      <div class="footer">Esta versión necesita conexión a internet porque los widgets se cargan desde TradingView.</div>
+    </section>
+  </div>
+
+  <script>
+    let autoInterval = null;
+    let renderNonce = Date.now();
+
+    function fmt(n) {
+      return Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    }
+
+    function calcLevels(prefix) {
+      const ref = parseFloat(document.getElementById(prefix + '-ref').value);
+      if (!isFinite(ref) || ref <= 0) return;
+      document.getElementById(prefix + '-l3').textContent = fmt(ref * 0.97);
+      document.getElementById(prefix + '-l6').textContent = fmt(ref * 0.94);
+      document.getElementById(prefix + '-l10').textContent = fmt(ref * 0.90);
+      localStorage.setItem(prefix + '-ref', String(ref));
+      localStorage.setItem(prefix + '-mode', document.getElementById(prefix + '-mode').value);
+    }
+
+    function restore(prefix) {
+      const ref = localStorage.getItem(prefix + '-ref');
+      const mode = localStorage.getItem(prefix + '-mode');
+      if (ref) document.getElementById(prefix + '-ref').value = ref;
+      if (mode) document.getElementById(prefix + '-mode').value = mode;
+      if (ref) calcLevels(prefix);
+    }
+
+    function setStamp() {
+      const now = new Date();
+      document.getElementById('stampPill').textContent = 'Última carga: ' + now.toLocaleString('es-ES');
+      document.getElementById('statusPill').textContent = 'Estado: widgets recargados';
+    }
+
+    function forceReloadPage() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('refresh', Date.now().toString());
+      window.location.replace(url.toString());
+    }
+
+    function toggleAutorefresh() {
+      const btn = document.getElementById('autoBtn');
+      if (autoInterval) {
+        clearInterval(autoInterval);
+        autoInterval = null;
+        btn.textContent = 'Auto: OFF';
+        return;
+      }
+      autoInterval = setInterval(forceReloadPage, 120000);
+      btn.textContent = 'Auto: ON · 2m';
+    }
+
+    function clearNode(id) {
+      const node = document.getElementById(id);
+      node.innerHTML = '';
+      return node;
+    }
+
+    function addWidget(containerId, type, payload) {
+      const host = clearNode(containerId);
+      const container = document.createElement('div');
+      container.className = 'tradingview-widget-container';
+      const widget = document.createElement('div');
+      widget.className = 'tradingview-widget-container__widget';
+      container.appendChild(widget);
+      const script = document.createElement('script');
+      script.type = 'text/javascript';
+      script.async = true;
+      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + type + '.js?v=' + renderNonce;
+      script.text = JSON.stringify(payload);
+      container.appendChild(script);
+      host.appendChild(container);
+    }
+
+    function renderWidgets() {
+      renderNonce = Date.now();
+
+      addWidget('watchlist-widget', 'market-quotes', {
+        width: '100%',
+        height: 240,
+        symbolsGroups: [{
+          name: 'Monitor',
+          symbols: [
+            { name: 'XETR:VWCE', displayName: 'VWCE' },
+            { name: 'XETR:PPFB', displayName: 'PPFB' }
+          ]
+        }],
+        showSymbolLogo: true,
+        isTransparent: true,
+        colorTheme: 'dark',
+        locale: 'es'
+      });
+
+      const symbolInfo = symbol => ({ symbol, width: '100%', locale: 'es', colorTheme: 'dark', isTransparent: true });
+      const technical = symbol => ({ interval: '1D', width: '100%', height: 430, symbol, showIntervalTabs: true, displayMode: 'single', locale: 'es', colorTheme: 'dark', isTransparent: true });
+      const overview = symbol => ({
+        symbols: [[symbol + '|1D']],
+        chartOnly: false,
+        width: '100%',
+        height: 560,
+        locale: 'es',
+        colorTheme: 'dark',
+        autosize: true,
+        showVolume: true,
+        showMA: true,
+        hideDateRanges: false,
+        hideMarketStatus: false,
+        hideSymbolLogo: false,
+        scalePosition: 'right',
+        scaleMode: 'Normal',
+        fontFamily: 'Inter, system-ui, sans-serif',
+        fontSize: '12',
+        noTimeScale: false,
+        valuesTracking: '1',
+        changeMode: 'price-and-percent',
+        chartType: 'area',
+        headerFontSize: 'medium',
+        lineWidth: 2,
+        dateRanges: ['1D|15', '1M|60', '3M|1D', '6M|1D', '12M|1W', '60M|1M'],
+        studies: ['RSI@tv-basicstudies', 'PivotPointsStandard@tv-basicstudies']
+      });
+
+      addWidget('vwce-market-data', 'symbol-info', symbolInfo('XETR:VWCE'));
+      addWidget('vwce-tech', 'technical-analysis', technical('XETR:VWCE'));
+      addWidget('vwce-chart', 'symbol-overview', overview('XETR:VWCE'));
+
+      addWidget('ppfb-market-data', 'symbol-info', symbolInfo('XETR:PPFB'));
+      addWidget('ppfb-tech', 'technical-analysis', technical('XETR:PPFB'));
+      addWidget('ppfb-chart', 'symbol-overview', overview('XETR:PPFB'));
+
+      setStamp();
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', forceReloadPage);
+    document.getElementById('autoBtn').addEventListener('click', toggleAutorefresh);
+
+    restore('vwce');
+    restore('ppfb');
+    renderWidgets();
+  </script>
+</body>
+</html>
