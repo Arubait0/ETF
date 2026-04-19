@@ -1,435 +1,673 @@
-<!doctype html>
+  <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#08101b" />
-  <title>Monitor ETF · VWCE & PPFB</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ETF Monitor</title>
   <style>
-    :root {
-      --bg: #05080d;
-      --panel: #0d1420;
-      --panel-2: #0f1827;
-      --line: rgba(150,180,220,.16);
-      --text: #e7f0ff;
-      --muted: #91a3bf;
-      --cyan: #67e8f9;
-      --green: #4ade80;
-      --amber: #fbbf24;
-      --red: #fb7185;
-      --radius: 18px;
-      --shadow: 0 0 0 1px rgba(103,232,249,.06), 0 20px 44px rgba(0,0,0,.38);
+    :root{
+      --bg:#0b1220;
+      --card:#121a2b;
+      --card2:#18233a;
+      --text:#eef2ff;
+      --muted:#9aa6c7;
+      --line:rgba(255,255,255,.08);
+      --green:#22c55e;
+      --yellow:#f59e0b;
+      --red:#ef4444;
+      --blue:#60a5fa;
+      --radius:18px;
+      --shadow:0 10px 30px rgba(0,0,0,.28);
     }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
       background:
-        radial-gradient(circle at top left, rgba(103,232,249,.08), transparent 26%),
-        radial-gradient(circle at top right, rgba(74,222,128,.06), transparent 20%),
-        linear-gradient(180deg, #05080d 0%, #09111c 100%);
+        radial-gradient(circle at top right, rgba(96,165,250,.12), transparent 25%),
+        radial-gradient(circle at top left, rgba(34,197,94,.10), transparent 22%),
+        var(--bg);
+      color:var(--text);
+      padding:16px;
     }
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(to bottom, rgba(255,255,255,.018), rgba(255,255,255,0) 2px);
-      background-size: 100% 4px;
-      opacity: .06;
+
+    .wrap{
+      max-width:980px;
+      margin:0 auto;
     }
-    .wrap { max-width: 1500px; margin: 0 auto; padding: 16px; }
-    .hero, .card {
-      background: linear-gradient(180deg, rgba(15,24,39,.94), rgba(9,15,25,.94));
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
+
+    .top{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:16px;
     }
-    .hero {
-      padding: 20px;
-      display: grid;
-      grid-template-columns: 1.25fr .75fr;
-      gap: 16px;
-      margin-bottom: 16px;
+
+    h1{
+      margin:0;
+      font-size:28px;
+      letter-spacing:-.02em;
     }
-    h1,h2,h3 { margin: 0; }
-    h1 { font-size: 30px; letter-spacing: .02em; }
-    .subtitle, .small { color: var(--muted); line-height: 1.55; }
-    .sticky {
-      position: sticky; top: 8px; z-index: 10;
-      display: flex; gap: 8px; flex-wrap: wrap;
-      margin-bottom: 14px;
+
+    .sub{
+      color:var(--muted);
+      margin-top:6px;
+      font-size:14px;
     }
-    .toolbar, .hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
-    .hero-stats { align-content: flex-start; }
-    .stat, .mini-card {
-      min-width: 150px;
-      padding: 14px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: rgba(255,255,255,.02);
+
+    .last-updated{
+      font-size:13px;
+      color:var(--muted);
+      padding:10px 14px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      background:rgba(255,255,255,.04);
     }
-    .stat .k, .level .k, .label {
-      color: #9ac8d9;
-      text-transform: uppercase;
-      letter-spacing: .12em;
-      font-size: 12px;
+
+    .toolbar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin:14px 0 20px;
     }
-    .stat .v { font-size: 18px; font-weight: 800; margin-top: 6px; }
-    button, input, select, .pill {
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: #121c2d;
-      color: var(--text);
-      padding: 11px 13px;
-      font-size: 14px;
-      text-decoration: none;
+
+    button{
+      border:0;
+      border-radius:12px;
+      padding:12px 14px;
+      font-weight:700;
+      cursor:pointer;
+      color:white;
+      background:#2563eb;
+      box-shadow:var(--shadow);
     }
-    button { cursor: pointer; }
-    .pill { display: inline-flex; align-items: center; gap: 8px; }
-    .section { margin-bottom: 16px; }
-    .card { padding: 16px; }
-    .asset-head {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px;
+
+    button.secondary{
+      background:#334155;
     }
-    .asset-sub { margin-top: 6px; color: var(--muted); }
-    .grid2 { display: grid; grid-template-columns: 1.08fr .92fr; gap: 16px; }
-    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .widget {
-      width: 100%; min-height: 250px; overflow: hidden;
-      border-radius: 16px; border: 1px solid rgba(255,255,255,.05); background: #0a1018;
+
+    button.danger{
+      background:#b91c1c;
     }
-    .widget.tall { min-height: 560px; }
-    .sep { height: 1px; background: var(--line); margin: 16px 0; }
-    .calc-grid { display: grid; gap: 10px; margin-top: 12px; }
-    .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
-    .level {
-      background: rgba(255,255,255,.02);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+      gap:16px;
     }
-    .level .v { font-size: 24px; font-weight: 800; margin-top: 6px; }
-    .warn { color: var(--amber); }
-    .danger { color: var(--red); }
-    .ok { color: var(--green); }
-    .code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      border: 1px solid var(--line);
-      background: rgba(103,232,249,.06);
-      padding: 10px 12px;
-      border-radius: 12px;
-      color: #cbf9ff;
-      margin-top: 10px;
+
+    .card{
+      background:linear-gradient(180deg, var(--card), var(--card2));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
     }
-    .footer { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 14px; }
-    a { color: var(--cyan); }
-    @media (max-width: 1180px) {
-      .hero, .grid2, .grid3 { grid-template-columns: 1fr; }
+
+    .card-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:10px;
+      margin-bottom:12px;
     }
-    @media (max-width: 760px) {
-      .wrap { padding: 12px; }
-      .sticky { position: static; }
-      h1 { font-size: 24px; }
-      .levels { grid-template-columns: 1fr; }
-      .asset-head { flex-direction: column; }
-      .hero-stats { display: grid; grid-template-columns: 1fr 1fr; }
-      .stat { min-width: 0; }
+
+    .title{
+      font-size:20px;
+      font-weight:800;
+      line-height:1.15;
+      margin:0;
+    }
+
+    .ticker{
+      font-size:13px;
+      color:var(--muted);
+      margin-top:6px;
+    }
+
+    .tag{
+      font-size:12px;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.05);
+      white-space:nowrap;
+    }
+
+    .price-row{
+      display:flex;
+      align-items:end;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+    }
+
+    .price{
+      font-size:34px;
+      font-weight:900;
+      letter-spacing:-.03em;
+    }
+
+    .session{
+      text-align:right;
+    }
+
+    .change{
+      font-size:22px;
+      font-weight:900;
+    }
+
+    .muted{
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .alert{
+      margin:10px 0 14px;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.04);
+      font-size:14px;
+      line-height:1.45;
+    }
+
+    .ok{color:var(--green)}
+    .warn{color:var(--yellow)}
+    .bad{color:var(--red)}
+
+    .metrics{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:10px;
+      margin-bottom:14px;
+    }
+
+    .metric{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+      background:rgba(255,255,255,.03);
+    }
+
+    .metric .label{
+      color:var(--muted);
+      font-size:12px;
+      margin-bottom:6px;
+    }
+
+    .metric .value{
+      font-size:18px;
+      font-weight:800;
+    }
+
+    .links{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:6px;
+    }
+
+    .links a{
+      text-decoration:none;
+      color:white;
+      background:rgba(96,165,250,.18);
+      border:1px solid rgba(96,165,250,.25);
+      padding:10px 12px;
+      border-radius:12px;
+      font-size:14px;
+      font-weight:700;
+    }
+
+    .hint{
+      margin-top:18px;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+    }
+
+    .editor{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      z-index:999;
+    }
+
+    .editor.open{
+      display:flex;
+    }
+
+    .panel{
+      width:min(720px,100%);
+      max-height:90vh;
+      overflow:auto;
+      background:#0f172a;
+      border:1px solid var(--line);
+      border-radius:20px;
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+
+    .panel h2{
+      margin:0 0 14px;
+    }
+
+    .form-grid{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:12px;
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    .field.full{
+      grid-column:1 / -1;
+    }
+
+    label{
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    input, textarea{
+      width:100%;
+      border:1px solid var(--line);
+      background:#111827;
+      color:var(--text);
+      border-radius:12px;
+      padding:12px;
+      font-size:15px;
+    }
+
+    textarea{
+      min-height:90px;
+      resize:vertical;
+    }
+
+    .panel-actions{
+      display:flex;
+      gap:10px;
+      justify-content:flex-end;
+      margin-top:14px;
+      flex-wrap:wrap;
+    }
+
+    @media (max-width:640px){
+      .form-grid,.metrics{
+        grid-template-columns:1fr 1fr;
+      }
+      .price{
+        font-size:30px;
+      }
+      .change{
+        font-size:20px;
+      }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="sticky">
-      <a class="pill" href="#vwce">VWCE</a>
-      <a class="pill" href="#ppfb">PPFB</a>
-      <button id="refreshBtn" type="button">Actualizar ahora</button>
-      <button id="autoBtn" type="button">Auto: OFF</button>
-      <span class="pill" id="statusPill">Estado: cargando…</span>
-      <span class="pill" id="stampPill">Última carga: —</span>
+    <div class="top">
+      <div>
+        <h1>ETF Monitor</h1>
+        <div class="sub">Panel manual estable para iPhone. Editas datos y se guardan en el dispositivo.</div>
+      </div>
+      <div class="last-updated" id="lastUpdated">Sin actualizar</div>
     </div>
 
-    <section class="hero section">
-      <div>
-        <h1>MONITOR ETF · VWCE / PPFB</h1>
-        <div class="subtitle">
-          Panel para web pública con refresco anticaché, pensado para abrirse desde Safari y guardarse en la pantalla de inicio del iPhone. Muestra precio, máximo y mínimo, apertura y cierre, tendencia, resumen técnico, RSI, pivots para soportes y resistencias, y niveles de alerta al -3%, -6% y -10%.
-        </div>
-        <div class="toolbar" style="margin-top:14px;">
-          <a class="pill" target="_blank" rel="noopener" href="https://live.deutsche-boerse.com/en/etf/vanguard-ftse-all-world-ucits-etf-usd-accumulating?currency=EUR">VWCE · Deutsche Börse</a>
-          <a class="pill" target="_blank" rel="noopener" href="https://live.deutsche-boerse.com/en/etf/ishares-physical-gold-etc?currency=EUR">PPFB · Deutsche Börse</a>
-          <a class="pill" target="_blank" rel="noopener" href="https://www.tradingview.com/symbols/XETR-VWCE/">XETR:VWCE</a>
-          <a class="pill" target="_blank" rel="noopener" href="https://www.tradingview.com/symbols/XETR-PPFB/">XETR:PPFB</a>
-        </div>
-      </div>
-      <div class="hero-stats">
-        <div class="stat"><div class="k">Símbolo 1</div><div class="v">XETR:VWCE</div></div>
-        <div class="stat"><div class="k">Símbolo 2</div><div class="v">XETR:PPFB</div></div>
-        <div class="stat"><div class="k">Mercado</div><div class="v">Xetra</div></div>
-        <div class="stat"><div class="k">Modo</div><div class="v">GitHub Pages / web app</div></div>
-      </div>
-    </section>
+    <div class="toolbar">
+      <button onclick="openEditor('gold')">Editar Gold</button>
+      <button onclick="openEditor('world')">Editar All World</button>
+      <button class="secondary" onclick="setToday()">Poner fecha/hora actual</button>
+      <button class="danger" onclick="resetData()">Resetear todo</button>
+    </div>
 
-    <section class="card section">
-      <div class="label">Vista rápida</div>
-      <div class="widget" id="watchlist-widget"></div>
-      <div class="footer">Si no ves datos, abre la URL pública en Safari y no el archivo local. El botón de actualización fuerza una nueva URL con parámetro anticaché.</div>
-    </section>
+    <div class="grid" id="cards"></div>
 
-    <section class="card section" id="vwce">
-      <div class="asset-head">
-        <div>
-          <h2>VWCE · Vanguard FTSE All-World UCITS ETF (Acc)</h2>
-          <div class="asset-sub">ISIN IE00BK5BQT80 · ETF global de acumulación · Xetra</div>
-        </div>
-        <div class="toolbar">
-          <span class="pill">ETF</span>
-          <span class="pill">RSI + Pivots</span>
-          <span class="pill">Alertas -3 / -6 / -10</span>
-        </div>
-      </div>
-      <div class="grid2">
-        <div>
-          <div class="label">Precio / Apertura / Máximo / Mínimo / Cierre</div>
-          <div class="widget" id="vwce-market-data"></div>
-        </div>
-        <div>
-          <div class="label">Tendencia y resumen técnico</div>
-          <div class="widget" id="vwce-tech"></div>
-        </div>
-      </div>
-      <div class="sep"></div>
-      <div class="label">Gráfico operativo</div>
-      <div class="widget tall" id="vwce-chart"></div>
-      <div class="sep"></div>
-      <div class="grid3">
-        <div class="mini-card">
-          <h3>Alertas porcentuales</h3>
-          <div class="small">Introduce la apertura o el cierre previo. El dato se guarda solo en tu navegador.</div>
-          <div class="calc-grid">
-            <select id="vwce-mode"><option value="open">Usar apertura</option><option value="close">Usar cierre previo</option></select>
-            <input id="vwce-ref" type="number" step="0.0001" placeholder="Referencia" />
-            <button type="button" onclick="calcLevels('vwce')">Calcular</button>
-          </div>
-          <div class="levels">
-            <div class="level"><div class="k">-3%</div><div class="v warn" id="vwce-l3">—</div></div>
-            <div class="level"><div class="k">-6%</div><div class="v danger" id="vwce-l6">—</div></div>
-            <div class="level"><div class="k">-10%</div><div class="v danger" id="vwce-l10">—</div></div>
-          </div>
-        </div>
-        <div class="mini-card">
-          <h3>Fórmula</h3>
-          <div class="code">nivel = referencia × (1 − porcentaje)</div>
-          <div class="small">Ejemplo con 120,00: -3% = 116,40 · -6% = 112,80 · -10% = 108,00</div>
-        </div>
-        <div class="mini-card">
-          <h3>Qué vigilar</h3>
-          <div class="small">OHLC para el rango de sesión, RSI para exceso, pivots para soportes y resistencias, y resumen técnico para sesgo de corto plazo.</div>
-        </div>
-      </div>
-    </section>
+    <div class="hint">
+      Consejo: abre la ficha oficial, copia los datos y pulsa “Editar”. Después en Safari usa
+      <strong>Compartir → Añadir a pantalla de inicio</strong>.
+    </div>
+  </div>
 
-    <section class="card section" id="ppfb">
-      <div class="asset-head">
-        <div>
-          <h2>PPFB · iShares Physical Gold ETC</h2>
-          <div class="asset-sub">ISIN IE00B4ND3602 · ETC de oro físico · Xetra</div>
+  <div class="editor" id="editor">
+    <div class="panel">
+      <h2 id="editorTitle">Editar</h2>
+      <div class="form-grid">
+        <div class="field">
+          <label>Precio actual</label>
+          <input id="f_price" type="number" step="0.01" />
         </div>
-        <div class="toolbar">
-          <span class="pill">ETC</span>
-          <span class="pill">RSI + Pivots</span>
-          <span class="pill">Alertas -3 / -6 / -10</span>
+        <div class="field">
+          <label>% cambio sesión</label>
+          <input id="f_changePct" type="number" step="0.01" />
         </div>
-      </div>
-      <div class="grid2">
-        <div>
-          <div class="label">Precio / Apertura / Máximo / Mínimo / Cierre</div>
-          <div class="widget" id="ppfb-market-data"></div>
+        <div class="field">
+          <label>Apertura</label>
+          <input id="f_open" type="number" step="0.01" />
         </div>
-        <div>
-          <div class="label">Tendencia y resumen técnico</div>
-          <div class="widget" id="ppfb-tech"></div>
+        <div class="field">
+          <label>Cierre previo</label>
+          <input id="f_prevClose" type="number" step="0.01" />
         </div>
-      </div>
-      <div class="sep"></div>
-      <div class="label">Gráfico operativo</div>
-      <div class="widget tall" id="ppfb-chart"></div>
-      <div class="sep"></div>
-      <div class="grid3">
-        <div class="mini-card">
-          <h3>Alertas porcentuales</h3>
-          <div class="small">Introduce la apertura o el cierre previo. El dato se guarda solo en tu navegador.</div>
-          <div class="calc-grid">
-            <select id="ppfb-mode"><option value="open">Usar apertura</option><option value="close">Usar cierre previo</option></select>
-            <input id="ppfb-ref" type="number" step="0.0001" placeholder="Referencia" />
-            <button type="button" onclick="calcLevels('ppfb')">Calcular</button>
-          </div>
-          <div class="levels">
-            <div class="level"><div class="k">-3%</div><div class="v warn" id="ppfb-l3">—</div></div>
-            <div class="level"><div class="k">-6%</div><div class="v danger" id="ppfb-l6">—</div></div>
-            <div class="level"><div class="k">-10%</div><div class="v danger" id="ppfb-l10">—</div></div>
-          </div>
+        <div class="field">
+          <label>Máximo</label>
+          <input id="f_high" type="number" step="0.01" />
         </div>
-        <div class="mini-card">
-          <h3>Fórmula</h3>
-          <div class="code">nivel = referencia × (1 − porcentaje)</div>
-          <div class="small">Ejemplo con 80,00: -3% = 77,60 · -6% = 75,20 · -10% = 72,00</div>
+        <div class="field">
+          <label>Mínimo</label>
+          <input id="f_low" type="number" step="0.01" />
         </div>
-        <div class="mini-card">
-          <h3>Qué vigilar</h3>
-          <div class="small">OHLC del día, RSI para momentum, pivots para niveles clave, y tendencia resumida para la lectura rápida.</div>
+        <div class="field">
+          <label>RSI</label>
+          <input id="f_rsi" type="number" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Tendencia</label>
+          <input id="f_trend" type="text" placeholder="Alcista / Lateral / Bajista" />
+        </div>
+        <div class="field">
+          <label>Soporte</label>
+          <input id="f_support" type="number" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Resistencia</label>
+          <input id="f_resistance" type="number" step="0.01" />
+        </div>
+        <div class="field full">
+          <label>Notas</label>
+          <textarea id="f_notes" placeholder="Ej.: rebota en soporte, RSI neutral, etc."></textarea>
         </div>
       </div>
-    </section>
 
-    <section class="card section">
-      <h3>Cómo publicarlo en GitHub Pages</h3>
-      <div class="small">1) Crea un repositorio. 2) Sube este archivo como <strong>index.html</strong>. 3) Activa Pages desde la rama principal y la carpeta raíz. 4) Abre la URL pública en Safari y añade la web a la pantalla de inicio.</div>
-      <div class="footer">Esta versión necesita conexión a internet porque los widgets se cargan desde TradingView.</div>
-    </section>
+      <div class="panel-actions">
+        <button class="secondary" onclick="closeEditor()">Cancelar</button>
+        <button onclick="saveEditor()">Guardar</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    let autoInterval = null;
-    let renderNonce = Date.now();
+    const STORAGE_KEY = "etf_monitor_manual_v1";
+    let currentEdit = null;
 
-    function fmt(n) {
-      return Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-    }
-
-    function calcLevels(prefix) {
-      const ref = parseFloat(document.getElementById(prefix + '-ref').value);
-      if (!isFinite(ref) || ref <= 0) return;
-      document.getElementById(prefix + '-l3').textContent = fmt(ref * 0.97);
-      document.getElementById(prefix + '-l6').textContent = fmt(ref * 0.94);
-      document.getElementById(prefix + '-l10').textContent = fmt(ref * 0.90);
-      localStorage.setItem(prefix + '-ref', String(ref));
-      localStorage.setItem(prefix + '-mode', document.getElementById(prefix + '-mode').value);
-    }
-
-    function restore(prefix) {
-      const ref = localStorage.getItem(prefix + '-ref');
-      const mode = localStorage.getItem(prefix + '-mode');
-      if (ref) document.getElementById(prefix + '-ref').value = ref;
-      if (mode) document.getElementById(prefix + '-mode').value = mode;
-      if (ref) calcLevels(prefix);
-    }
-
-    function setStamp() {
-      const now = new Date();
-      document.getElementById('stampPill').textContent = 'Última carga: ' + now.toLocaleString('es-ES');
-      document.getElementById('statusPill').textContent = 'Estado: widgets recargados';
-    }
-
-    function forceReloadPage() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('refresh', Date.now().toString());
-      window.location.replace(url.toString());
-    }
-
-    function toggleAutorefresh() {
-      const btn = document.getElementById('autoBtn');
-      if (autoInterval) {
-        clearInterval(autoInterval);
-        autoInterval = null;
-        btn.textContent = 'Auto: OFF';
-        return;
+    const defaultData = {
+      lastUpdated: "",
+      items: {
+        gold: {
+          id: "gold",
+          name: "iShares Physical Gold ETC",
+          ticker: "Xetra / Deutsche Börse",
+          price: "",
+          changePct: "",
+          open: "",
+          prevClose: "",
+          high: "",
+          low: "",
+          rsi: "",
+          trend: "",
+          support: "",
+          resistance: "",
+          notes: "",
+          officialUrl: "https://live.deutsche-boerse.com/en/etf/ishares-physical-gold-etc?currency=EUR"
+        },
+        world: {
+          id: "world",
+          name: "Vanguard FTSE All-World UCITS ETF USD Acc",
+          ticker: "Xetra / Deutsche Börse",
+          price: "",
+          changePct: "",
+          open: "",
+          prevClose: "",
+          high: "",
+          low: "",
+          rsi: "",
+          trend: "",
+          support: "",
+          resistance: "",
+          notes: "",
+          officialUrl: "https://live.deutsche-boerse.com/en/etf/vanguard-ftse-all-world-ucits-etf-usd-accumulating?currency=EUR"
+        }
       }
-      autoInterval = setInterval(forceReloadPage, 120000);
-      btn.textContent = 'Auto: ON · 2m';
+    };
+
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(defaultData);
+      try {
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultData),
+          ...parsed,
+          items: {
+            gold: { ...defaultData.items.gold, ...(parsed.items?.gold || {}) },
+            world: { ...defaultData.items.world, ...(parsed.items?.world || {}) }
+          }
+        };
+      } catch {
+        return structuredClone(defaultData);
+      }
     }
 
-    function clearNode(id) {
-      const node = document.getElementById(id);
-      node.innerHTML = '';
-      return node;
+    let state = loadData();
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
     }
 
-    function addWidget(containerId, type, payload) {
-      const host = clearNode(containerId);
-      const container = document.createElement('div');
-      container.className = 'tradingview-widget-container';
-      const widget = document.createElement('div');
-      widget.className = 'tradingview-widget-container__widget';
-      container.appendChild(widget);
-      const script = document.createElement('script');
-      script.type = 'text/javascript';
-      script.async = true;
-      script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + type + '.js?v=' + renderNonce;
-      script.text = JSON.stringify(payload);
-      container.appendChild(script);
-      host.appendChild(container);
+    function fmt(v) {
+      return v === "" || v === null || v === undefined ? "—" : Number(v).toFixed(2) + " €";
     }
 
-    function renderWidgets() {
-      renderNonce = Date.now();
+    function fmtNum(v) {
+      return v === "" || v === null || v === undefined ? "—" : Number(v).toFixed(2);
+    }
 
-      addWidget('watchlist-widget', 'market-quotes', {
-        width: '100%',
-        height: 240,
-        symbolsGroups: [{
-          name: 'Monitor',
-          symbols: [
-            { name: 'XETR:VWCE', displayName: 'VWCE' },
-            { name: 'XETR:PPFB', displayName: 'PPFB' }
-          ]
-        }],
-        showSymbolLogo: true,
-        isTransparent: true,
-        colorTheme: 'dark',
-        locale: 'es'
+    function fmtPct(v) {
+      return v === "" || v === null || v === undefined ? "—" : Number(v).toFixed(2) + "%";
+    }
+
+    function getAlert(changePct) {
+      const n = Number(changePct);
+      if (Number.isNaN(n)) {
+        return { cls: "", text: "Sin alerta todavía. Introduce el % de sesión para activar avisos." };
+      }
+      if (n <= -10) {
+        return { cls: "bad", text: "🚨 Alerta fuerte: caída igual o superior al 10% en la sesión." };
+      }
+      if (n <= -6) {
+        return { cls: "warn", text: "⚠️ Alerta importante: caída igual o superior al 6% en la sesión." };
+      }
+      if (n <= -3) {
+        return { cls: "warn", text: "📉 Aviso: caída igual o superior al 3% en la sesión." };
+      }
+      if (n > 0) {
+        return { cls: "ok", text: "✅ Sesión positiva por ahora." };
+      }
+      return { cls: "", text: "Sesión sin alertas relevantes." };
+    }
+
+    function getTrendTag(trend) {
+      const t = (trend || "").toLowerCase();
+      if (t.includes("alc")) return { text: "Alcista", cls: "ok" };
+      if (t.includes("baj")) return { text: "Bajista", cls: "bad" };
+      if (t.includes("lat")) return { text: "Lateral", cls: "warn" };
+      return { text: trend || "Sin definir", cls: "" };
+    }
+
+    function distanceText(price, level, label) {
+      const p = Number(price);
+      const l = Number(level);
+      if (Number.isNaN(p) || Number.isNaN(l) || !p) return `${label}: —`;
+      const pct = ((l - p) / p) * 100;
+      return `${label}: ${l.toFixed(2)} € (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`;
+    }
+
+    function renderCard(item) {
+      const alert = getAlert(item.changePct);
+      const trend = getTrendTag(item.trend);
+      const changeNum = Number(item.changePct);
+      const changeClass = Number.isNaN(changeNum) ? "" : (changeNum >= 0 ? "ok" : "bad");
+
+      return `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="title">${item.name}</div>
+              <div class="ticker">${item.ticker}</div>
+            </div>
+            <div class="tag ${trend.cls}">${trend.text}</div>
+          </div>
+
+          <div class="price-row">
+            <div class="price">${fmt(item.price)}</div>
+            <div class="session">
+              <div class="change ${changeClass}">${fmtPct(item.changePct)}</div>
+              <div class="muted">cambio sesión</div>
+            </div>
+          </div>
+
+          <div class="alert ${alert.cls}">${alert.text}</div>
+
+          <div class="metrics">
+            <div class="metric">
+              <div class="label">Apertura</div>
+              <div class="value">${fmt(item.open)}</div>
+            </div>
+            <div class="metric">
+              <div class="label">Cierre previo</div>
+              <div class="value">${fmt(item.prevClose)}</div>
+            </div>
+            <div class="metric">
+              <div class="label">Máximo</div>
+              <div class="value">${fmt(item.high)}</div>
+            </div>
+            <div class="metric">
+              <div class="label">Mínimo</div>
+              <div class="value">${fmt(item.low)}</div>
+            </div>
+            <div class="metric">
+              <div class="label">RSI</div>
+              <div class="value">${fmtNum(item.rsi)}</div>
+            </div>
+            <div class="metric">
+              <div class="label">Tendencia</div>
+              <div class="value">${item.trend || "—"}</div>
+            </div>
+            <div class="metric">
+              <div class="label">Soporte</div>
+              <div class="value">${fmt(item.support)}</div>
+            </div>
+            <div class="metric">
+              <div class="label">Resistencia</div>
+              <div class="value">${fmt(item.resistance)}</div>
+            </div>
+          </div>
+
+          <div class="muted">${distanceText(item.price, item.support, "Distancia a soporte")}</div>
+          <div class="muted" style="margin-top:6px;">${distanceText(item.price, item.resistance, "Distancia a resistencia")}</div>
+
+          ${item.notes ? `<div class="alert" style="margin-top:12px;">📝 ${item.notes}</div>` : ""}
+
+          <div class="links">
+            <a href="${item.officialUrl}" target="_blank" rel="noopener noreferrer">Abrir ficha oficial</a>
+            <a href="#" onclick="openEditor('${item.id}'); return false;">Editar datos</a>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      document.getElementById("cards").innerHTML =
+        renderCard(state.items.gold) + renderCard(state.items.world);
+
+      document.getElementById("lastUpdated").textContent =
+        state.lastUpdated ? `Última actualización: ${state.lastUpdated}` : "Sin actualizar";
+    }
+
+    function openEditor(id) {
+      currentEdit = id;
+      const item = state.items[id];
+      document.getElementById("editorTitle").textContent = "Editar: " + item.name;
+
+      document.getElementById("f_price").value = item.price;
+      document.getElementById("f_changePct").value = item.changePct;
+      document.getElementById("f_open").value = item.open;
+      document.getElementById("f_prevClose").value = item.prevClose;
+      document.getElementById("f_high").value = item.high;
+      document.getElementById("f_low").value = item.low;
+      document.getElementById("f_rsi").value = item.rsi;
+      document.getElementById("f_trend").value = item.trend;
+      document.getElementById("f_support").value = item.support;
+      document.getElementById("f_resistance").value = item.resistance;
+      document.getElementById("f_notes").value = item.notes;
+
+      document.getElementById("editor").classList.add("open");
+    }
+
+    function closeEditor() {
+      document.getElementById("editor").classList.remove("open");
+      currentEdit = null;
+    }
+
+    function saveEditor() {
+      if (!currentEdit) return;
+      const item = state.items[currentEdit];
+
+      item.price = document.getElementById("f_price").value;
+      item.changePct = document.getElementById("f_changePct").value;
+      item.open = document.getElementById("f_open").value;
+      item.prevClose = document.getElementById("f_prevClose").value;
+      item.high = document.getElementById("f_high").value;
+      item.low = document.getElementById("f_low").value;
+      item.rsi = document.getElementById("f_rsi").value;
+      item.trend = document.getElementById("f_trend").value;
+      item.support = document.getElementById("f_support").value;
+      item.resistance = document.getElementById("f_resistance").value;
+      item.notes = document.getElementById("f_notes").value;
+
+      if (!state.lastUpdated) {
+        setToday(false);
+      } else {
+        saveData();
+      }
+      closeEditor();
+    }
+
+    function setToday(save = true) {
+      const d = new Date();
+      const text = d.toLocaleString("es-ES", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
       });
-
-      const symbolInfo = symbol => ({ symbol, width: '100%', locale: 'es', colorTheme: 'dark', isTransparent: true });
-      const technical = symbol => ({ interval: '1D', width: '100%', height: 430, symbol, showIntervalTabs: true, displayMode: 'single', locale: 'es', colorTheme: 'dark', isTransparent: true });
-      const overview = symbol => ({
-        symbols: [[symbol + '|1D']],
-        chartOnly: false,
-        width: '100%',
-        height: 560,
-        locale: 'es',
-        colorTheme: 'dark',
-        autosize: true,
-        showVolume: true,
-        showMA: true,
-        hideDateRanges: false,
-        hideMarketStatus: false,
-        hideSymbolLogo: false,
-        scalePosition: 'right',
-        scaleMode: 'Normal',
-        fontFamily: 'Inter, system-ui, sans-serif',
-        fontSize: '12',
-        noTimeScale: false,
-        valuesTracking: '1',
-        changeMode: 'price-and-percent',
-        chartType: 'area',
-        headerFontSize: 'medium',
-        lineWidth: 2,
-        dateRanges: ['1D|15', '1M|60', '3M|1D', '6M|1D', '12M|1W', '60M|1M'],
-        studies: ['RSI@tv-basicstudies', 'PivotPointsStandard@tv-basicstudies']
-      });
-
-      addWidget('vwce-market-data', 'symbol-info', symbolInfo('XETR:VWCE'));
-      addWidget('vwce-tech', 'technical-analysis', technical('XETR:VWCE'));
-      addWidget('vwce-chart', 'symbol-overview', overview('XETR:VWCE'));
-
-      addWidget('ppfb-market-data', 'symbol-info', symbolInfo('XETR:PPFB'));
-      addWidget('ppfb-tech', 'technical-analysis', technical('XETR:PPFB'));
-      addWidget('ppfb-chart', 'symbol-overview', overview('XETR:PPFB'));
-
-      setStamp();
+      state.lastUpdated = text;
+      if (save) saveData();
+      else render();
     }
 
-    document.getElementById('refreshBtn').addEventListener('click', forceReloadPage);
-    document.getElementById('autoBtn').addEventListener('click', toggleAutorefresh);
+    function resetData() {
+      if (!confirm("¿Seguro que quieres borrar todos los datos guardados?")) return;
+      state = structuredClone(defaultData);
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    }
 
-    restore('vwce');
-    restore('ppfb');
-    renderWidgets();
+    render();
   </script>
 </body>
 </html>
